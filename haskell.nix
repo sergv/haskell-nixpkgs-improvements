@@ -490,8 +490,8 @@ let
     { base-ghc-to-override,
       build-pkgs,
       version,
-      rev,
-      sha256,
+      ghcSrc,
+      rev ? null,
       debug ? false,
       relocatable-static-libs ? false,
       docs ? true,
@@ -499,12 +499,7 @@ let
       profiling ? false,
       llvm ? false
     }:
-    let ghcSrc = pkgs.fetchgit {
-          url = "https://gitlab.haskell.org/ghc/ghc.git";
-          inherit rev sha256;
-        };
-
-        ghc' = base-ghc-to-override.override (old: old // {
+    let ghc' = base-ghc-to-override.override (old: old // {
           bootPkgs = build-pkgs;
           inherit ghcSrc;
         });
@@ -556,7 +551,7 @@ let
 
       enableNativeBignum = true;
 
-      enableDocs         = docs; #false;
+      enableDocs = docs; #false;
 
       bootPkgs = build-pkgs;
 
@@ -578,15 +573,20 @@ let
 
       dontStrip = debug;
 
-      preConfigure = old.preConfigure +
-        # builtins.replaceStrings [ base-ghc-to-override.version ] [ "${version}" ] old.preConfigure +
+      preConfigure =
+        if rev != null
+        then
+          old.preConfigure +
+          # builtins.replaceStrings [ base-ghc-to-override.version ] [ "${version}" ] old.preConfigure +
 
-        # Do this if taking sources from git directly.
-        ''
-          echo ${version} > VERSION
-          echo ${rev} > GIT_COMMIT_ID
-          ./boot
-        '';
+          # Do this if taking sources from git directly.
+          ''
+            echo ${version} > VERSION
+            echo ${rev} > GIT_COMMIT_ID
+            ./boot
+          ''
+        else
+          old.preConfigure;
     }));
 
   cabal = wrap-cabal (allowGhcReference (hlib.justStaticExecutables hpkgsCabal.cabal-install));
@@ -604,18 +604,37 @@ let
 
   build-914-ghc =
     cfg:
+    # let
+    #   version = "9.14.1";
+    #   rev     = "902339d332fb4ce2b3c87dcac1ee6495d41ad886";
+    # in
     build-ghc
       ({
-        base-ghc-to-override    = latest-ghc-pkg;
-        build-pkgs              = ghc-build-pkgs;
-        version                 = "9.14.1";
-        rev                     = "902339d332fb4ce2b3c87dcac1ee6495d41ad886";
-        sha256                  = "sha256-wsClYVCoinEem20jHTFjiTOMgU8MsEaZ1RAgAMsK078="; #pkgs.lib.fakeSha256;
+        base-ghc-to-override = latest-ghc-pkg;
+        build-pkgs           = ghc-build-pkgs;
+        # inherit version;
+        # ghcSrc               = pkgs.fetchgit {
+        #   url    = "https://gitlab.haskell.org/ghc/ghc.git";
+        #   sha256 = "sha256-wsClYVCoinEem20jHTFjiTOMgU8MsEaZ1RAgAMsK078="; #pkgs.lib.fakeSha256;
+        #   inherit rev;
+        # };
+        # inherit rev;
+        version              = "9.14.2";
+        ghcSrc               = builtins.fetchTarball {
+          url    = "https://downloads.haskell.org/ghc/9.14.2/ghc-9.14.2-src.tar.xz";
+          sha256 = "0799xliirzpj0invm8dw5i2ykw7i87w44n93w90mxibb1yhnyq1b";
+        };
       } //
       cfg);
 
 
-  ghc914-pkg           = pkgs.haskell.compiler.native-bignum.ghc9141;
+  # ghc914-pkg           = pkgs.haskell.compiler.native-bignum.ghc9141;
+  ghc914-pkg           = build-914-ghc {
+    debug                   = false;
+    relocatable-static-libs = false;
+    docs                    = false;
+    profiling               = true;
+  };
   ghc914-pie-pkg       = build-914-ghc {
     debug                   = false;
     relocatable-static-libs = true;
@@ -631,13 +650,20 @@ let
   dev-ghc-short-version = "9.14";
   build-dev-ghc =
     cfg:
+    let
+      rev = "902339d332fb4ce2b3c87dcac1ee6495d41ad886";
+    in
     build-ghc
       ({
         base-ghc-to-override    = latest-ghc-pkg;
         build-pkgs              = ghc-build-pkgs;
         version                 = "9.14.1";
-        rev                     = "902339d332fb4ce2b3c87dcac1ee6495d41ad886";
-        sha256                  = "sha256-wsClYVCoinEem20jHTFjiTOMgU8MsEaZ1RAgAMsK078="; #pkgs.lib.fakeSha256;
+        ghcSrc               = pkgs.fetchgit {
+          url    = "https://gitlab.haskell.org/ghc/ghc.git";
+          sha256 = "sha256-wsClYVCoinEem20jHTFjiTOMgU8MsEaZ1RAgAMsK078="; #pkgs.lib.fakeSha256;
+          inherit rev;
+        };
+        inherit rev;
       } //
       cfg);
 
@@ -645,6 +671,7 @@ let
     debug                   = false;
     relocatable-static-libs = false;
     docs                    = false;
+    profiling               = false;
   };
 
   # Caused by process 1.6.30 tha conflicts with boot library but
@@ -692,16 +719,24 @@ let
                   ghc = ghc-pkg;
 
                   enummapset =
-                    # version alone is not enough to distinguish working package here
-                    # warn-on-stale-override old
-                      (old.callCabal2nix
-                        "enummapset"
-                        (pkgs.fetchFromGitHub {
-                          owner  = "Mikolaj";
-                          repo   = "enummapset";
-                          rev    = "601e862fbf93cf03ed297016920fa0c0110a5e4c";
-                          sha256 = "sha256-H+sw32kl4AVJ7dTJkZpYt4Z4uXOgLWE3SoyxAAtiiAs="; #pkgs.lib.fakeSha256;
-                        })
+                    # # version alone is not enough to distinguish working package here
+                    # # warn-on-stale-override old
+                    #   (old.callCabal2nix
+                    #     "enummapset"
+                    #     (pkgs.fetchFromGitHub {
+                    #       owner  = "Mikolaj";
+                    #       repo   = "enummapset";
+                    #       rev    = "601e862fbf93cf03ed297016920fa0c0110a5e4c";
+                    #       sha256 = "sha256-H+sw32kl4AVJ7dTJkZpYt4Z4uXOgLWE3SoyxAAtiiAs="; #pkgs.lib.fakeSha256;
+                    #     })
+                    #     {});
+                    warn-on-stale-override old
+                      (old.callHackageDirect
+                        {
+                          pkg    = "enummapset";
+                          ver    = "0.7.4.0";
+                          sha256 = pkgs.lib.fakeSha256;
+                        }
                         {});
 
                   # Broken with QuickCheck 2.18
@@ -711,8 +746,13 @@ let
 
                   QuickCheck =
                     warn-on-stale-override old
-                      (hlib.dontCheck
-                        (old.callHackage "QuickCheck" "2.18.0.0" {}));
+                      (old.callHackageDirect
+                        {
+                          pkg    = "QuickCheck";
+                          ver    = "2.19.0.0";
+                          sha256 = "sha256-1Y9/8AKnPK1z64yecxMO/FOKnpYZn+e4miyGfNO+2KU="; #pkgs.lib.fakeSha256;
+                        }
+                        {});
 
                   quickcheck-instances =
                     warn-on-stale-override old
@@ -788,6 +828,8 @@ let
                   ghc-prof = hlib.dontCheck old.ghc-prof;
                   generic-lens = hlib.dontCheck old.generic-lens;
 
+                  ghc-exactprint = builtins.abort "ghc-exactprint not buildable with GHC 9.14.2";
+
                   algebraic-graphs =
                     warn-on-stale-override old
                       (process-on-914-workaround
@@ -858,7 +900,7 @@ in {
 
       ghc912     = wrap-ghc                          "9.12.4" "9.12"        ghc912-pkg;
 
-      ghc914     = wrap-ghc                          "9.14.1" ["9.14" null] ghc914-pkg;
+      ghc914     = wrap-ghc                          "9.14.2" ["9.14" null] ghc914-pkg;
 
       default    = ghc914;
 
@@ -916,6 +958,7 @@ in {
     hp2pretty          = hlib.justStaticExecutables haskell-package-sets.host.default.hp2pretty;
     pretty-show        = hlib.justStaticExecutables haskell-package-sets.host.default.pretty-show;
     profiterole        = hlib.justStaticExecutables haskell-package-sets.host.default.profiterole;
+    # Doesn’t work with GHC 9.14 due to dependency on ghc-exactprint.
     weeder             = hlib.justStaticExecutables haskell-package-sets.host.default.weeder;
     # hspec-discover     = hlib.justStaticExecutables hpkgs96.hspec-discover;
     # threadscope        = threadscopePkgs.threadscope;
