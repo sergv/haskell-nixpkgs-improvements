@@ -7,7 +7,7 @@
 }:
 
 let
-  hlib = pkgs.haskell.lib;
+  hlib = pkgs.haskell.lib.compose;
   lib  = pkgs.lib;
 
   cabal-repo = pkgs.fetchFromGitHub {
@@ -58,12 +58,14 @@ let
   hpkgs912 = hutils.smaller-hpkgs-no-ghc pkgs.haskell.packages.native-bignum.ghc912;
 
   overrideCabal = revision: editedSha: pkg:
-    hlib.overrideCabal pkg {
-      inherit revision;
-      editedCabalFile = editedSha;
-    };
+    hlib.overrideCabal
+      {
+        inherit revision;
+        editedCabalFile = editedSha;
+      }
+      pkg;
 
-  allowGhcReference = x: hlib.overrideCabal x (drv: { disallowGhcReference = false; });
+  allowGhcReference = hlib.overrideCabal (drv: { disallowGhcReference = false; });
 
   hpkgsGhcEventsAnalyze = hutils.fixedExtend hpkgs96 (_: old:
     builtins.mapAttrs hutils.makeHaskellPackageAttribSmaller (old // {
@@ -719,40 +721,74 @@ let
                   ghc = ghc-pkg;
 
                   enummapset =
-                    # # version alone is not enough to distinguish working package here
-                    # # warn-on-stale-override old
-                    #   (old.callCabal2nix
-                    #     "enummapset"
-                    #     (pkgs.fetchFromGitHub {
-                    #       owner  = "Mikolaj";
-                    #       repo   = "enummapset";
-                    #       rev    = "601e862fbf93cf03ed297016920fa0c0110a5e4c";
-                    #       sha256 = "sha256-H+sw32kl4AVJ7dTJkZpYt4Z4uXOgLWE3SoyxAAtiiAs="; #pkgs.lib.fakeSha256;
-                    #     })
-                    #     {});
                     warn-on-stale-override old
                       (old.callHackageDirect
                         {
                           pkg    = "enummapset";
                           ver    = "0.7.4.0";
-                          sha256 = pkgs.lib.fakeSha256;
+                          sha256 = "sha256-pTLjrOb7czD/X9wpwT43haDqXknYK4PuS8LW0JQAf6w="; #pkgs.lib.fakeSha256;
                         }
                         {});
 
-                  # Broken with QuickCheck 2.18
+                  # Broken with QuickCheck 2.18+ - tests don’t compile
                   dlist = hlib.dontCheck old.dlist;
                   # Take too long
                   statistics = hlib.dontCheck old.statistics;
 
-                  QuickCheck =
+                  optparse-applicative =
                     warn-on-stale-override old
                       (old.callHackageDirect
                         {
-                          pkg    = "QuickCheck";
-                          ver    = "2.19.0.0";
-                          sha256 = "sha256-1Y9/8AKnPK1z64yecxMO/FOKnpYZn+e4miyGfNO+2KU="; #pkgs.lib.fakeSha256;
+                          pkg    = "optparse-applicative";
+                          ver    = "0.19.0.0";
+                          sha256 = "sha256-dhqvRILfdbpYPMxC+WpAyO0KUfq2nLopGk1NdSN2SDM="; #pkgs.lib.fakeSha256;
                         }
                         {});
+
+                  recover-rtti =
+                    warn-on-stale-override old
+                      (old.callHackageDirect
+                        {
+                          pkg    = "recover-rtti";
+                          ver    = "0.6.2";
+                          sha256 = "sha256-SCJdwu37qLD0bjH2Xxa6Oqj3SmSRE6CLYa3ux0L24ZM="; #pkgs.lib.fakeSha256;
+                        }
+                        {});
+
+                  tasty =
+                    warn-on-stale-override old
+                      (old.callHackageDirect
+                        {
+                          pkg    = "tasty";
+                          ver    = "1.5.5";
+                          sha256 = "sha256-NPaIvZS3EiYeyXIgNipLXt19dOFJVNA/j8aXFy70NcA="; #pkgs.lib.fakeSha256;
+                        }
+                        {});
+
+                  split =
+                    warn-on-stale-override old
+                      (old.callHackageDirect
+                        {
+                          pkg    = "split";
+                          ver    = "0.2.5.1";
+                          sha256 = "sha256-cgX0dtppA/mKggnrVXQ/gpjCgnRlBQVEWFoaEPMRwrU="; #pkgs.lib.fakeSha256;
+                        }
+                        {});
+
+                  QuickCheck =
+                    warn-on-stale-override old
+                      (process-on-914-workaround
+                        (hlib.dontCheck
+                          (old.callHackageDirect
+                            {
+                              pkg    = "QuickCheck";
+                              ver    = "2.19.0.0";
+                              sha256 = "sha256-1Y9/8AKnPK1z64yecxMO/FOKnpYZn+e4miyGfNO+2KU="; #pkgs.lib.fakeSha256;
+                            }
+                            {
+                              hint = null;
+                            }))
+                      );
 
                   quickcheck-instances =
                     warn-on-stale-override old
@@ -761,7 +797,13 @@ let
                   skeletest =
                     warn-on-stale-override old
                       (process-on-914-workaround
-                        (old.callHackage "skeletest" "0.4.2" {}));
+                        (old.callHackageDirect
+                          {
+                            pkg    = "skeletest";
+                            ver    = "0.4.3";
+                            sha256 = "sha256-vIHuGf1KOvDJCUqwM4MwJQMtAOQW3N4+dgVSUlsfKwg="; #pkgs.lib.fakeSha256;
+                          }
+                          {}));
 
                   process =
                     warn-on-stale-override old
@@ -794,11 +836,46 @@ let
                         }
                         {});
 
+                  # # Downgrade because latest (>= 0.4) requires ghc-exactprint which is
+                  # # broken on GHC 9.14.2.
+                  # doctest-parallel =
+                  #   warn-on-stale-override old
+                  #     (process-on-914-workaround
+                  #       # (old.callHackage "doctest-parallel" "0.3.1.1" {})
+                  #       (old.callHackageDirect
+                  #         {
+                  #           pkg    = "doctest-parallel";
+                  #           ver    = "0.3.1.1";
+                  #           sha256 = "sha256-Vf5B/A5ZCNgiB+Hk8UyN6P2CsU/pvLRvRWhkeyG47u8="; #pkgs.lib.fakeSha256;
+                  #         }
+                  #         {})
+                  #     );
+
+                  toml-reader = process-on-914-workaround
+                    # Tests require skeletest which doesn’t build with GHC 9.14.2
+                    (hlib.dontCheck old.toml-reader);
+
                   vector = process-on-914-workaround old.vector;
                   tasty-inspection-testing = process-on-914-workaround old.tasty-inspection-testing;
-                  toml-reader = process-on-914-workaround old.toml-reader;
                   doctest-parallel = process-on-914-workaround old.doctest-parallel;
-                  regex-tdfa = process-on-914-workaround old.regex-tdfa;
+                  regex-tdfa =
+                    # builtins.abort ("builtins.attrNames old.regex-tdfa = " + builtins.toString (builtins.attrNames old.regex-tdfa))
+                    process-on-914-workaround
+                      (
+                        # old.regex-tdfa
+                        # hlib.disableCabalFlag old.regex-tdfa "doctest"
+                        old.regex-tdfa.override (_:
+                          {
+                            doctest-parallel = null;
+                          # testHaskellDepends =
+                          #   builtins.filter
+                          #     (x: x.name != "doctest-parallel")
+                          #     old-regex-tdfa.testHaskellDepends;
+                        }));
+                      # # Disable doctests
+                      # (hlib.overrideCabal
+                      #   { testTargets = [ "regex-tdfa-unittest" ]; }
+                      #   old.regex-tdfa);
                   weeder = process-on-914-workaround old.weeder;
 
                   fast-tags =
@@ -829,6 +906,7 @@ let
                   generic-lens = hlib.dontCheck old.generic-lens;
 
                   ghc-exactprint = builtins.abort "ghc-exactprint not buildable with GHC 9.14.2";
+                  hint = builtins.abort "hint not buildable with GHC 9.14.2";
 
                   algebraic-graphs =
                     warn-on-stale-override old
