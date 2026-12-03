@@ -13,8 +13,8 @@ let
   cabal-repo = pkgs.fetchFromGitHub {
     owner  = "sergv";
     repo   = "cabal";
-    rev    = "d523c60434ff2b6c827f2fb4e52e04a6edb7cd01"; #"dev";
-    sha256 = "sha256-u9KRRblhQk1Y709c5RtbarOk9Uy+HN5/R2bWCLgznHU="; #pkgs.lib.fakeSha256;
+    rev    = "f506bb16076294125e433bd43c63f6ba8232eae7"; #"dev";
+    sha256 = "sha256-fz5RcamZtt9SAb5jv5jGkG9kvhPtYrVL4N7kKFVubLc="; #pkgs.lib.fakeSha256;
   };
 
   doctest-repo = pkgs.fetchFromGitHub {
