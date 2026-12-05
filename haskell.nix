@@ -700,18 +700,37 @@ let
       mkGhc914Pkgs = ghc-pkg:
         let
           hpkgs-base =
-            hutils.premap-hpkgs-mk-derivation
-              (args: args // {
-                jailbreak = true;
-                # doHaddock = false;
-                # doCheck = true;
-                # doBenchmark = false;
-                # doHoogle = true;
-                doHaddock = false;
-                enableLibraryProfiling = false;
-                # enableExecutableProfiling = false;
-              })
-              pkgs.haskell.packages.native-bignum.ghc9141;
+            hutils.postmap-hpkgs-mk-derivation
+              (drv:
+                if builtins.hasAttr "postPatch" drv
+                then
+                  drv.overrideAttrs (old:
+                    {
+                      postPatch =
+                        # Remove this hack because it fails after jailbreak-cabal reformats
+                        # the cabal file (it removes two spaces after unix). We’re using
+                        # recent enough packages in this packages set to not need this any more.
+                        builtins.replaceStrings
+                          [ ''substituteInPlace Cabal.cabal --replace-fail "unix  >= 2.8.6.0" "unix >= 2.6.0.0"'' ]
+                          [ "" ]
+                          old.postPatch;
+                    })
+                else
+                  {})
+              (hutils.premap-hpkgs-mk-derivation
+                (args: args // {
+                  jailbreak = true;
+                  # args.pname != "Cabal"; #true;
+
+                  # doHaddock = false;
+                  # doCheck = true;
+                  # doBenchmark = false;
+                  # doHoogle = true;
+                  doHaddock = false;
+                  enableLibraryProfiling = false;
+                  # enableExecutableProfiling = false;
+                })
+                pkgs.haskell.packages.native-bignum.ghc914);
           hpkgs =
             hutils.fixedExtend hpkgs-base (new: old:
               builtins.mapAttrs
