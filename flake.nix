@@ -174,19 +174,19 @@
             };
           };
 
-        fixes-overlay = final: prev:
-          let hlib = final.haskell.lib;
-          in {
-            # To avoid infinite recursion
-            cabal2nix-unwrapped = final.cabal2nix-unwrapped-orig;
-          };
-
-        preserve-orig-cabal2nix-overlay = final: prev:
-          {
-            # To avoid infinite recursion
-            # cabal2nix-unwrapped-orig = prev.cabal2nix-unwrapped; #final.haskell.packages.native-bignum.ghc967.cabal2nix;
-            cabal2nix-unwrapped-orig = prev.haskell.packages.native-bignum.ghc967.cabal2nix;
-          };
+        # fixes-overlay = final: prev:
+        #   let hlib = final.haskell.lib;
+        #   in {
+        #     # To avoid infinite recursion
+        #     cabal2nix-unwrapped = final.cabal2nix-unwrapped-orig;
+        #   };
+        #
+        # preserve-orig-cabal2nix-overlay = final: prev:
+        #   {
+        #     # To avoid infinite recursion
+        #     # cabal2nix-unwrapped-orig = prev.cabal2nix-unwrapped; #final.haskell.packages.native-bignum.ghc967.cabal2nix;
+        #     cabal2nix-unwrapped-orig = prev.haskell.packages.native-bignum.ghc967.cabal2nix;
+        #   };
 
         # Remove dependency on mcfgthreads mingw library. If we keep it
         # then cross-compiling cabal will have a hard time building network
@@ -216,8 +216,19 @@
         prepare-haskell-tools-pkgs = { pkgs-pristine, pkgs, overlays }:
           let
             use-vanilla-cabal2nix-overlay = new: old: {
-              cabal2nix           = pkgs-pristine.cabal2nix;
-              cabal2nix-unwrapped = pkgs-pristine.cabal2nix-unwrapped;
+              # cabal2nix           = pkgs-pristine.cabal2nix;
+              # cabal2nix-unwrapped = pkgs-pristine.cabal2nix-unwrapped;
+              # cabal2nix           = pkgs-pristine.haskell.packages.native-bignum.ghc9124.cabal2nix;
+              #
+              # Need to have cabal2nix linked against latest Cabal
+              # libary so that it will be able to parse as many cabal
+              # file version as possible (e.g. hoosk got introduced in
+              # 3.14 and cabal from GHC 9.10 cannot deal with them
+              # because it uses Cabal-3.12 there).
+              #
+              # Try to stick to compiler we’re already using elsewhere to avoid need to
+              # downloading whole compiler just to build this executable.
+              cabal2nix-unwrapped = pkgs-pristine.haskell.packages.native-bignum.ghc914.cabal2nix;
             };
           in
           pkgs.appendOverlays (overlays ++ [ use-vanilla-cabal2nix-overlay ]);
@@ -318,7 +329,13 @@
           #   config = self.config.host;
           #   overlays = [ self.overlays.host ];
           # };
-          pkgs    = nixpkgs.legacyPackages."${system}";
+          # pkgs = nixpkgs.legacyPackages."${system}";
+          pkgs0 = nixpkgs.legacyPackages."${system}";
+          pkgs  = self.lib.prepare-haskell-tools-pkgs {
+            pkgs-pristine = pkgs0;
+            pkgs          = pkgs0;
+            overlays      = [];
+          };
           derived = self.lib.mk-haskell-tools {
             inherit system;
             vanilla-pkgs = pkgs;

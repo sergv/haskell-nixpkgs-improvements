@@ -112,6 +112,26 @@ let # Disable profiling and haddock
           scope: premap-hpkgs-mk-derivation f (package-set.overrideScope scope);
       };
 
+    postmap-hpkgs-mk-derivation = f: package-set:
+      fixedExtend
+        package-set
+        (
+          new:
+          old:
+          {
+            mkDerivation = args:
+              (if args.pname == "jailbreak-cabal"
+               then
+                 # Important to keep changes to administractive packages
+                 # like jailbreak-cabal to a minimum.
+                 old.mkDerivation args
+               else f (old.mkDerivation args));
+          })
+      // {
+        overrideScope =
+          scope: postmap-hpkgs-mk-derivation f (package-set.overrideScope scope);
+      };
+
     # e.g.
     # enable-hpkgs-debugging pkgs.haskell.packages.native-bignum.ghc9141
     # enable-hpkgs-debugging derived-haskell-tools.haskell-package-sets.host.ghc914-pie
@@ -139,7 +159,7 @@ in {
 
   inherit enable-unit-ids-for-newer-ghc;
 
-  inherit premap-hpkgs-mk-derivation enable-hpkgs-debugging enable-hpkgs-PIC;
+  inherit premap-hpkgs-mk-derivation postmap-hpkgs-mk-derivation enable-hpkgs-debugging enable-hpkgs-PIC;
 
   smaller-hpkgs-no-ghc = hpkgs:
     fixedExtend hpkgs (_: old:

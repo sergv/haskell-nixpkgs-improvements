@@ -767,27 +767,25 @@ let
 
                   split =
                     warn-on-stale-override old
-                      (old.callHackageDirect
-                        {
-                          pkg    = "split";
-                          ver    = "0.2.5.1";
-                          sha256 = "sha256-cgX0dtppA/mKggnrVXQ/gpjCgnRlBQVEWFoaEPMRwrU="; #pkgs.lib.fakeSha256;
-                        }
-                        {});
+                      (hlib.dontCheck
+                        (old.callHackageDirect
+                          {
+                            pkg    = "split";
+                            ver    = "0.2.5.1";
+                            sha256 = "sha256-cgX0dtppA/mKggnrVXQ/gpjCgnRlBQVEWFoaEPMRwrU="; #pkgs.lib.fakeSha256;
+                          }
+                          {}));
 
                   QuickCheck =
                     warn-on-stale-override old
                       (process-on-914-workaround
-                        (hlib.dontCheck
-                          (old.callHackageDirect
-                            {
-                              pkg    = "QuickCheck";
-                              ver    = "2.19.0.0";
-                              sha256 = "sha256-1Y9/8AKnPK1z64yecxMO/FOKnpYZn+e4miyGfNO+2KU="; #pkgs.lib.fakeSha256;
-                            }
-                            {
-                              hint = null;
-                            }))
+                        (old.callHackageDirect
+                          {
+                            pkg    = "QuickCheck";
+                            ver    = "2.19.0.0";
+                            sha256 = "sha256-1Y9/8AKnPK1z64yecxMO/FOKnpYZn+e4miyGfNO+2KU="; #pkgs.lib.fakeSha256;
+                          }
+                          {})
                       );
 
                   quickcheck-instances =
@@ -836,21 +834,6 @@ let
                         }
                         {});
 
-                  # # Downgrade because latest (>= 0.4) requires ghc-exactprint which is
-                  # # broken on GHC 9.14.2.
-                  # doctest-parallel =
-                  #   warn-on-stale-override old
-                  #     (process-on-914-workaround
-                  #       # (old.callHackage "doctest-parallel" "0.3.1.1" {})
-                  #       (old.callHackageDirect
-                  #         {
-                  #           pkg    = "doctest-parallel";
-                  #           ver    = "0.3.1.1";
-                  #           sha256 = "sha256-Vf5B/A5ZCNgiB+Hk8UyN6P2CsU/pvLRvRWhkeyG47u8="; #pkgs.lib.fakeSha256;
-                  #         }
-                  #         {})
-                  #     );
-
                   toml-reader = process-on-914-workaround
                     # Tests require skeletest which doesn’t build with GHC 9.14.2
                     (hlib.dontCheck old.toml-reader);
@@ -859,7 +842,6 @@ let
                   tasty-inspection-testing = process-on-914-workaround old.tasty-inspection-testing;
                   doctest-parallel = process-on-914-workaround old.doctest-parallel;
                   regex-tdfa =
-                    # builtins.abort ("builtins.attrNames old.regex-tdfa = " + builtins.toString (builtins.attrNames old.regex-tdfa))
                     process-on-914-workaround
                       (
                         # old.regex-tdfa
@@ -905,8 +887,36 @@ let
                   ghc-prof = hlib.dontCheck old.ghc-prof;
                   generic-lens = hlib.dontCheck old.generic-lens;
 
-                  ghc-exactprint = builtins.abort "ghc-exactprint not buildable with GHC 9.14.2";
-                  hint = builtins.abort "hint not buildable with GHC 9.14.2";
+                  ghc-exactprint =
+                    warn-on-stale-override old
+                      (process-on-914-workaround
+                        (old.callHackageDirect
+                          {
+                            pkg    = "ghc-exactprint";
+                            ver    = "1.14.4.0";
+                            sha256 = pkgs.lib.fakeSha256;
+                          }
+                          {}));
+
+                  ghc-paths =
+                    (warn-on-stale-override old
+                      (old.callHackageDirect
+                        {
+                          pkg    = "ghc-paths";
+                          ver    = "0.1.0.13";
+                          sha256 = "sha256-/5ds46hpZPuIH2ValHZKaiWn+67o4EK9YcXRSQ+PiAQ="; #pkgs.lib.fakeSha256;
+                        }
+                        {})).override
+                      (old: {
+                        mkDerivation = args:
+                          (old.mkDerivation args).overrideAttrs (old2: {
+                            patches =
+                              (old2.patches or []) ++
+                              # TODO shouldn’t be needed in 0.1.0.14 version
+                              # when it becomes aavilable.
+                              [./patches/ghc-paths-fix-for-cabal-3.19.patch];
+                          });
+                      });
 
                   algebraic-graphs =
                     warn-on-stale-override old
