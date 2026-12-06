@@ -642,6 +642,12 @@ let
     relocatable-static-libs = true;
     docs                    = false;
   };
+  ghc914-pie-prof-pkg = build-914-ghc {
+    debug                   = false;
+    relocatable-static-libs = true;
+    docs                    = false;
+    profiling               = true;
+  };
   ghc914-pie-debug-pkg = build-914-ghc {
     debug                   = true;
     relocatable-static-libs = true;
@@ -975,6 +981,7 @@ let
 
         ghc914           = mkGhc914Pkgs ghc914-pkg;
         ghc914-pie       = mkGhc914Pkgs ghc914-pie-pkg;
+        ghc914-pie-prof  = mkGhc914Pkgs ghc914-pie-prof-pkg;
         ghc914-pie-debug = mkGhc914Pkgs ghc914-pie-debug-pkg;
       };
     };
