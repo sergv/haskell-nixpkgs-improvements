@@ -42,6 +42,31 @@
       url = "nixpkgs/nixos-23.11";
     };
 
+    cabal = {
+      url = "github:sergv/cabal?ref=dev";
+      flake = false;
+    };
+
+    doctest = {
+      url = "github:sergv/doctest?ref=master";
+      flake = false;
+    };
+
+    fast-tags = {
+      url = "github:sergv/fast-tags";
+      flake = false;
+    };
+
+    faster-richer-tags = {
+      url = "github:sergv/faster-richer-tags";
+      flake = false;
+    };
+
+    eventlog2html = {
+      url = "github:sergv/eventlog2html";
+      flake = false;
+    };
+
   };
 
   outputs =
@@ -57,6 +82,12 @@
     , nixpkgs-20-09
     , nixpkgs-22-11
     , nixpkgs-23-11
+
+    , cabal
+    , doctest
+    , fast-tags
+    , faster-richer-tags
+    , eventlog2html
 
     , ...
     }:
@@ -283,6 +314,14 @@
             pkgs           = vanilla-pkgs;
             pkgs-cross-win = cross-win-pkgs;
             is-32-bits     = system == "i686-linux";
+            sources        = {
+              inherit
+                cabal
+                doctest
+                fast-tags
+                faster-richer-tags
+                eventlog2html;
+            };
           };
       };
 

@@ -4,46 +4,24 @@
 
 , hutils
 , is-32-bits
+
+, sources
+
 }:
 
 let
   hlib = pkgs.haskell.lib.compose;
   lib  = pkgs.lib;
 
-  cabal-repo = pkgs.fetchFromGitHub {
-    owner  = "sergv";
-    repo   = "cabal";
-    rev    = "f506bb16076294125e433bd43c63f6ba8232eae7"; #"dev";
-    sha256 = "sha256-fz5RcamZtt9SAb5jv5jGkG9kvhPtYrVL4N7kKFVubLc="; #pkgs.lib.fakeSha256;
-  };
+  cabal-repo = sources.cabal;
 
-  doctest-repo = pkgs.fetchFromGitHub {
-    owner  = "sergv";
-    repo   = "doctest";
-    rev    = "24ab3f7c16130569e80deb9a94eaadc3ae5e8aef";
-    sha256 = "sha256-hI3/HVZAqQu/MYTbhfyOOpUIHDxo4/N41xOxh111MKQ="; #pkgs.lib.fakeSha256;
-  };
+  doctest-repo = sources.doctest;
 
-  fast-tags-repo = pkgs.fetchFromGitHub {
-    owner  = "sergv";
-    repo   = "fast-tags";
-    rev    = "6d37e45680bd306c6eca7c4f79eabd64bf649190";
-    sha256 = "sha256-8QH3p2dQYNd0g0YKgtrRLrYPNLcE8YqIA7pLVXmJ6PI="; #pkgs.lib.fakeSha256;
-  };
+  fast-tags-repo = sources.fast-tags;
 
-  faster-richer-tags-repo = pkgs.fetchFromGitHub {
-    owner  = "sergv";
-    repo   = "faster-richer-tags";
-    rev    = "af5b426e5c53377a46bf16da3efad1cf94e2199b";
-    sha256 = "sha256-7/V7L+o0RcXPOk0WgNM3WsuSj+0sVcWp8HDqS6oInRg="; #pkgs.lib.fakeSha256;
-  };
+  faster-richer-tags-repo = sources.faster-richer-tags;
 
-  eventlog2html-repo = pkgs.fetchFromGitHub {
-    owner  = "sergv";
-    repo   = "eventlog2html";
-    rev    = "1d4fc8cf0793e126eca1d7ccb73f0969b4781263";
-    sha256 = "sha256-WVmvPmMl+UN5X9bJqcJNkReM/D5WSCo5mlGWALYipXo="; #pkgs.lib.fakeSha256;
-  };
+  eventlog2html-repo = sources.eventlog2html;
 
   # hpkgs = pkgs.haskell.packages.ghc945;
   # Doesn’t work but could be cool: static executables
