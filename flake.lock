@@ -19,11 +19,11 @@
     "cabal": {
       "flake": false,
       "locked": {
-        "lastModified": 1789334057,
-        "narHash": "sha256-fz5RcamZtt9SAb5jv5jGkG9kvhPtYrVL4N7kKFVubLc=",
+        "lastModified": 1797614542,
+        "narHash": "sha256-QjUHJ4AXR6vuxBSt9iuGRJ4fPCEWDz4ak5bN6SHgc6E=",
         "owner": "sergv",
         "repo": "cabal",
-        "rev": "f506bb16076294125e433bd43c63f6ba8232eae7",
+        "rev": "be12097cf3b91ce6039b53dbba2d1f83cdc086ed",
         "type": "github"
       },
       "original": {
