@@ -580,7 +580,30 @@ let
   ghc-build-pkgs = hutils.smaller-hpkgs-no-ghc pkgs.haskell.packages.native-bignum.ghc910;
   latest-ghc-pkg = pkgs.haskell.compiler.native-bignum.ghc9141;
 
-  ghc912-pkg = pkgs.haskell.compiler.native-bignum.ghc9124;
+  build-912-ghc =
+    cfg:
+    # let
+    #   version = "9.14.1";
+    #   rev     = "902339d332fb4ce2b3c87dcac1ee6495d41ad886";
+    # in
+    build-ghc
+      ({
+        base-ghc-to-override = latest-ghc-pkg;
+        build-pkgs           = ghc-build-pkgs;
+        # inherit version;
+        # ghcSrc               = pkgs.fetchgit {
+        #   url    = "https://gitlab.haskell.org/ghc/ghc.git";
+        #   sha256 = "sha256-wsClYVCoinEem20jHTFjiTOMgU8MsEaZ1RAgAMsK078="; #pkgs.lib.fakeSha256;
+        #   inherit rev;
+        # };
+        # inherit rev;
+        version              = "9.12.5";
+        ghcSrc               = builtins.fetchTarball {
+          url    = "https://downloads.haskell.org/ghc/9.12.5/ghc-9.12.5-src.tar.xz";
+          sha256 = "1csdw8rv6pprl6sc8k3rbrasp6qk688mnnlq5zafnplmc60w45fg"; #pkgs.lib.fakeSha256;
+        };
+      } //
+      cfg);
 
   build-914-ghc =
     cfg:
@@ -607,6 +630,13 @@ let
       } //
       cfg);
 
+  # ghc912-pkg = pkgs.haskell.compiler.native-bignum.ghc9124;
+  ghc912-pkg = build-912-ghc {
+    debug                   = false;
+    relocatable-static-libs = false;
+    docs                    = false;
+    profiling               = true;
+  };
 
   # ghc914-pkg           = pkgs.haskell.compiler.native-bignum.ghc9141;
   ghc914-pkg           = build-914-ghc {
@@ -990,7 +1020,7 @@ in {
 
       ghc910     = wrap-ghc                          "9.10.2" "9.10"        pkgs.haskell.compiler.native-bignum.ghc9103;
 
-      ghc912     = wrap-ghc                          "9.12.4" "9.12"        ghc912-pkg;
+      ghc912     = wrap-ghc                          "9.12.5" "9.12"        ghc912-pkg;
 
       ghc914     = wrap-ghc                          "9.14.2" ["9.14" null] ghc914-pkg;
 
